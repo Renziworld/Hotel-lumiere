@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hôtel Lumière — Provence, France</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Hôtel <span>Lumière</span></h1>
+  <nav>
+    <a href="#rooms">Rooms</a>
+    <a href="dashboard.html">My Stay</a>
+    <a href="admin.html">Admin</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h2>A Quiet Stay in Provence, France</h2>
+  <p>Stone walls, lavender air, and a room ready for you.</p>
+</section>
+
+<section class="rooms" id="rooms">
+  <div class="room">
+    <h3>Classic Room</h3>
+    <p>Garden view, queen bed, breakfast included.</p>
+    <div class="price">€89 / night</div>
+    <a class="btn" href="https://buy.stripe.com/REPLACE_CLASSIC_LINK?client_reference_id=classic" target="_blank">Pay &amp; Book</a>
+  </div>
+  <div class="room">
+    <h3>Deluxe Suite</h3>
+    <p>Courtyard balcony, king bed, breakfast + dinner.</p>
+    <div class="price">€149 / night</div>
+    <a class="btn" href="https://buy.stripe.com/REPLACE_DELUXE_LINK?client_reference_id=deluxe" target="_blank">Pay &amp; Book</a>
+  </div>
+  <div class="room">
+    <h3>Château View</h3>
+    <p>Top floor, vineyard view, private terrace.</p>
+    <div class="price">€219 / night</div>
+    <a class="btn" href="https://buy.stripe.com/REPLACE_CHATEAU_LINK?client_reference_id=chateau" target="_blank">Pay &amp; Book</a>
+  </div>
+</section>
+
+<section class="panel" id="reservePanel">
+  <h2>Make a Reservation</h2>
+  <p style="font-size:.85rem;margin-bottom:14px">Reserve now, pay at check-in. Log in first below if you haven't already.</p>
+  <select id="resRoom">
+    <option value="Classic Room">Classic Room — €89/night</option>
+    <option value="Deluxe Suite">Deluxe Suite — €149/night</option>
+    <option value="Château View">Château View — €219/night</option>
+  </select><br><br>
+  <label style="font-size:.8rem">Check-In</label>
+  <input type="date" id="resCheckIn">
+  <label style="font-size:.8rem">Check-Out</label>
+  <input type="date" id="resCheckOut">
+  <input type="number" id="resGuests" min="1" value="1" placeholder="Guests">
+  <button onclick="handleReserve()">Reserve</button>
+  <div class="msg" id="resMsg"></div>
+</section>
+
+<div class="panel">
+  <h2 id="formTitle">Log In</h2>
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+  <button onclick="handleLogin()">Log In</button>
+  <button onclick="handleSignup()" style="background:var(--gold);margin-left:8px">Sign Up</button>
+  <div class="msg" id="msg"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+function handleLogin(){
+  logIn(email.value, password.value)
+    .then(()=> location.href = "dashboard.html")
+    .catch(e => msg.textContent = e.message);
+}
+function handleSignup(){
+  signUp(email.value, password.value)
+    .then(()=> location.href = "dashboard.html")
+    .catch(e => msg.textContent = e.message);
+}
+
+function handleReserve(){
+  const user = auth.currentUser;
+  if(!user){ resMsg.textContent = "Please log in or sign up first, then reserve."; return; }
+  if(!resCheckIn.value || !resCheckOut.value){ resMsg.textContent = "Pick a check-in and check-out date."; return; }
+  if(resCheckOut.value <= resCheckIn.value){ resMsg.textContent = "Check-out must be after check-in."; return; }
+  createReservation(user.uid, user.email, resRoom.value, resCheckIn.value, resCheckOut.value, resGuests.value)
+    .then(()=> location.href = "dashboard.html")
+    .catch(e => resMsg.textContent = e.message);
+}
+
+// If Stripe redirected back here after payment (?paid=classic etc.), log the booking
+const params = new URLSearchParams(location.search);
+const paidRoom = params.get("paid");
+if (paidRoom) {
+  auth.onAuthStateChanged(user=>{
+    if(user){
+      createBooking(user.uid, user.email, paidRoom)
+        .then(()=> location.href = "dashboard.html");
+    } else {
+      msg.textContent = "Payment received — please log in to attach it to your account.";
+    }
+  });
+}
+</script>
+</body>
+</html>

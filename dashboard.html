@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Stay — Hôtel Lumière</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Hôtel <span>Lumière</span></h1>
+  <nav><a href="index.html">Home</a><a href="#" onclick="logOut().then(()=>location.href='index.html')">Log Out</a></nav>
+</header>
+
+<div class="container">
+  <h2 style="color:var(--wine);font-weight:400;margin-bottom:20px">Your Stays</h2>
+  <table id="table">
+    <tr><th>Room</th><th>Status</th><th>Check-In</th><th>Check-Out</th><th>Days</th></tr>
+  </table>
+  <p id="empty" class="msg" style="display:none">No bookings yet — book a room from the homepage.</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+<script>
+auth.onAuthStateChanged(user=>{
+  if(!user){ location.href = "index.html"; return; }
+  db.collection("bookings").where("uid","==",user.uid).get().then(snap=>{
+    if(snap.empty){ document.getElementById("empty").style.display="block"; return; }
+    snap.forEach(doc=>{
+      const b = doc.data();
+      const row = table.insertRow();
+      const checkOutStr = b.checkOut ? b.checkOut.toDate().toLocaleDateString() : "—";
+      row.innerHTML = `<td>${b.room}</td><td>${b.status}</td><td>${b.checkIn.toDate().toLocaleDateString()}</td><td>${checkOutStr}</td><td>${daysSince(b.checkIn, b.checkOut)}</td>`;
+    });
+  });
+});
+</script>
+</body>
+</html>
